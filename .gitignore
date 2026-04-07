@@ -1,0 +1,45 @@
+# --- Build Outputs ---
+build/
+bin/
+out/
+*.exe
+*.out
+*.app
+
+# --- CMake Generated Files ---
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+install_manifest.txt
+compile_commands.json
+.cmake/
+
+# --- Conan Generated Files ---
+# We keep conanfile.txt or conanfile.py, but ignore what Conan generates
+conan/
+graph_info.json
+conan.lock
+conanbuildinfo.txt
+conanbuildinfo.gcc
+conaninfo.txt
+conan_toolchain.cmake
+conanrunenv*
+conanbuildenv*
+host_presets.json
+build_presets.json
+
+# --- IDEs and Editors ---
+.vscode/
+.idea/
+*.swp
+*.swo
+.vs/
+*.user
+*.suo
+*.sln
+*.vcxproj
+
+# --- OS Trash ---
+.DS_Store
+Thumbs.db
