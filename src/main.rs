@@ -2,45 +2,50 @@ mod board;
 mod engine;
 mod moves;
 mod piece;
+mod rng;
+mod uci;
 
-use std::io::{self, BufRead, Write};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::io::{self, BufRead, Cursor, Read, Write};
 
 use board::Board;
 use piece::Color;
+use rng::Rng;
 
-/// Small xorshift64* generator so the engine needs no external crates.
-struct Rng(u64);
+fn main() -> io::Result<()> {
+    let rng = Rng::from_time();
+    let stdin = io::stdin();
+    let mut input = stdin.lock();
 
-impl Rng {
-    fn from_time() -> Rng {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_nanos() as u64)
-            .unwrap_or(0x9E37_79B9_7F4A_7C15);
-        Rng(nanos | 1)
+    match std::env::args().nth(1).as_deref() {
+        Some("uci") => return uci::run(input, io::stdout().lock(), rng),
+        Some("demo") => return demo(&mut input, rng),
+        Some(other) => {
+            eprintln!("unknown mode '{other}' (expected 'uci' or 'demo')");
+            std::process::exit(2);
+        }
+        None => {}
     }
 
-    fn next_u64(&mut self) -> u64 {
-        self.0 ^= self.0 >> 12;
-        self.0 ^= self.0 << 25;
-        self.0 ^= self.0 >> 27;
-        self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    // No mode given: GUIs always open with "uci", so let the first line decide.
+    println!("DrunkChess: press ENTER for a demo match, or send 'uci'.");
+    let mut first = String::new();
+    if input.read_line(&mut first)? == 0 {
+        return Ok(());
     }
-
-    fn below(&mut self, n: usize) -> usize {
-        (self.next_u64() % n as u64) as usize
+    if first.trim() == "uci" {
+        // Replay the "uci" line we consumed, then continue with the rest of stdin.
+        let rest = Cursor::new(first).chain(input);
+        uci::run(rest, io::stdout().lock(), rng)
+    } else {
+        demo(&mut input, rng)
     }
 }
 
-fn main() {
-    let mut rng = Rng::from_time();
+/// The original automated match: random moves for both sides, one per ENTER.
+fn demo(input: &mut impl BufRead, mut rng: Rng) -> io::Result<()> {
     let mut board = Board::starting_position();
     let mut turn = Color::White;
     let mut move_count = 1;
-
-    let stdin = io::stdin();
-    let mut input = stdin.lock();
     let mut line = String::new();
 
     println!("Starting an automated example match...");
@@ -56,7 +61,7 @@ fn main() {
             } else {
                 println!("STALEMATE! It's a draw.");
             }
-            break;
+            return Ok(());
         }
 
         let chosen = moves[rng.below(moves.len())];
@@ -69,11 +74,11 @@ fn main() {
         }
 
         print!("Press ENTER to play the next move...");
-        io::stdout().flush().ok();
+        io::stdout().flush()?;
         line.clear();
-        if input.read_line(&mut line).unwrap_or(0) == 0 {
+        if input.read_line(&mut line)? == 0 {
             println!();
-            break; // stdin closed
+            return Ok(()); // stdin closed
         }
     }
 }
