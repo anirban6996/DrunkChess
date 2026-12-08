@@ -1,6 +1,0 @@
-[requires]
-fmt/12.1.0
-
-[generators]
-CMakeDeps
-CMakeToolchain

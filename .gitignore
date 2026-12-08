@@ -1,4 +1,5 @@
 # --- Build Outputs ---
+/target/
 build/
 bin/
 out/
