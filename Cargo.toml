@@ -1,0 +1,12 @@
+[package]
+name = "drunk-chess"
+version = "0.1.0"
+edition = "2021"
+description = "A chess engine that plays uniformly random legal moves"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+
+[profile.release]
+lto = true
+codegen-units = 1
